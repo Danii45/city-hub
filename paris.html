@@ -20572,7 +20572,7 @@ GACT.spda = function(v){ var ok = (v|0) === SPD.q.ans; SPD.cool = Date.now() + (
   showCard('<h3>🏎</h3><div class="gc-big ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ ' + L2('LEVEL UP! ', 'NIVEAU SUPÉRIEUR ! ') + '×' + spdMul() : '✗ ' + esc(SPD.q.opts[SPD.q.ans])) + '</div><div class="gc-row">' + gBtn('close', null, 'OK', 'go') + '</div>'); };
 (function(){ var G = BAR_GROUPS.filter(function(g){ return g.id === 'snd'; })[0]; if(!G || !G.d) return; var x = document.createElement('button'); x.className = 'bar-btn'; x.innerHTML = '<span>🏎</span><span class="dl">' + esc(L2('Vehicle speed (French question)', 'Vitesse des véhicules (question)')) + '</span>'; x.addEventListener('click', function(){ closeDrops(); GACT.spd(); }); G.d.insertBefore(x, G.d.firstChild); })();
 /* ---------- 🔄 FORCED UPDATES: every open game checks for a newer version every minute and reloads itself (after saving) ---------- */
-var BUILD_ID = '1795792170';
+var BUILD_ID = '1795792180';
 (function(){ var busy = false; function check(){ if(busy || document.hidden) return; busy = true; fetch(location.href.split('#')[0], {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ busy = false; var m = /var BUILD_ID = '([^']+)'/.exec(t || ''); if(m && m[1] !== BUILD_ID && m[1] !== '__' + 'BUILD__') upd(); }).catch(function(){ busy = false; }); }
   function creating(){ try { return !!editing || builder.on || decor.on || blk.on; } catch(e){ return false; } }
   function upd(){ if(upd.on) return;
@@ -23399,7 +23399,8 @@ GACT.freeset = function(v){ freeSet(v === '1'); GACT.freemode(); };
    can't go too fast without shifting up. On a phone (or with the gear buttons) it's easy too. Shift down too fast = 💥 ---------- */
 GEAR_TOP.length = 0; [0, 0.13, 0.24, 0.36, 0.48, 0.60, 0.73, 0.86, 1.0].forEach(function(v){ GEAR_TOP.push(v); });
 GEAR_PULL.length = 0; [0, 1.4, 1.25, 1.12, 1.0, 0.9, 0.8, 0.7, 0.6].forEach(function(v){ GEAR_PULL.push(v); });
-Object.keys(CAR_SPECS).forEach(function(k){ CAR_SPECS[k].manual = true; });
+/* gears removed again (owner's request): automatic for every car, and every car is a bit slower */
+Object.keys(CAR_SPECS).forEach(function(k){ var c = CAR_SPECS[k]; c.manual = false; if(c.topMul) c.topMul = Math.round(c.topMul*0.8*100)/100; if(c.accel) c.accel = Math.round(c.accel*0.85); });
 STR.en.manualHint = 'GEARS: 1-8 to change gear - W gas - S brake (hold when stopped to reverse)'; STR.fr.manualHint = 'VITESSES : 1-8 pour changer de vitesse - W gaz - S frein (reste appuyé à l\'arrêt pour reculer)';
 var _manualDriveG8 = manualDrive; manualDrive = function(dt, throttle, gas, topSpeed){ var tp = touchPlay; if(tp && throttle >= 0 && !GB.touchManual){ var v = driveSpeed, want = 1; while(want < 8 && v > topSpeed*GEAR_TOP[want]*0.92) want++; manual.gear = want; manual.lastGear = want; } touchPlay = false; try { return _manualDriveG8.apply(this, arguments); } finally { touchPlay = tp; } };
 window.addEventListener('keydown', function(e){ if(chatOpen || typingInBox(e) || e.shiftKey) return; var m = /^(?:Digit|Numpad)([1-8])$/.exec(e.code); if(!m || !(flying && driving && carSpec.manual) || fly.on) return; if(typeof skKind === 'function' && skKind()) return; if(typeof F1X !== 'undefined' && F1X.pit) return; e.preventDefault(); setGear(+m[1]); gbPaint(); });
@@ -23442,6 +23443,17 @@ var STREETCLR = 0;
 /* ---------- 🎥 3RD PERSON in every car: the camera follows behind your car (default), V cycles all the views ---------- */
 DCAM_N.behind = ['🎥 3rd person', '🎥 3e personne']; DCAM_N.far = ['🔭 3rd person (far)', '🔭 3e personne (loin)'];
 try { if(localStorage.getItem('paris.carView3') !== '1'){ localStorage.setItem('paris.carView3', '1'); localStorage.setItem('paris.carView', 'behind'); carView = 'behind'; } else if(localStorage.getItem('paris.carView') !== 'inside') carView = 'behind'; } catch(e){}
+
+/* ---------- 🚦 MAX SPEED: choose your car's top speed (30 / 50 / 70 / 90 / 110 km/h or no limit) with the button in the car or [ and ] ---------- */
+var VLIM = {opts:[30, 50, 70, 90, 110, 0], v:0}; try { VLIM.v = +localStorage.getItem('paris.vlim') || 0; } catch(e){}
+var _udmVL = updateDriveMovement; updateDriveMovement = function(dt){ var r = _udmVL.apply(this, arguments); if(VLIM.v && !fly.on){ var mx = VLIM.v/3.6; if(driveSpeed > mx) driveSpeed = Math.max(mx, driveSpeed - 30*dt); } return r; };
+function vlimSet(i){ VLIM.v = VLIM.opts[(i + VLIM.opts.length) % VLIM.opts.length]; try { localStorage.setItem('paris.vlim', VLIM.v); } catch(e){} vlimPaint(); showToast('🚦 ' + L2('Max speed: ', 'Vitesse max : ') + (VLIM.v ? VLIM.v + ' km/h' : L2('no limit', 'sans limite'))); }
+function vlimStep(d){ var i = VLIM.opts.indexOf(VLIM.v); vlimSet((i < 0 ? 5 : i) + d); }
+var VLB = (function(){ var d = document.createElement('div'); d.style.cssText = 'position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(186px + env(safe-area-inset-bottom,0px));z-index:31;display:none;gap:4px;align-items:center;background:#fffdf5;border:2px solid #23243a;border-radius:14px;padding:4px 6px;font:700 14px Arial'; document.body.appendChild(d);
+  d.addEventListener('pointerdown', function(e){ e.stopPropagation(); e.preventDefault(); var b = e.target.closest('[data-vl]'); if(b) vlimStep(+b.getAttribute('data-vl')); }); return d; })();
+function vlimPaint(){ VLB.innerHTML = '<button data-vl="-1" style="font:800 16px Arial;width:30px;height:30px;border-radius:8px;border:2px solid #23243a;background:#fff;cursor:pointer">−</button><span style="min-width:120px;text-align:center">🚦 ' + L2('Max ', 'Max ') + (VLIM.v ? VLIM.v + ' km/h' : '∞') + '</span><button data-vl="1" style="font:800 16px Arial;width:30px;height:30px;border-radius:8px;border:2px solid #23243a;background:#fff;cursor:pointer">+</button>'; }
+vlimPaint(); setInterval(function(){ VLB.style.display = flying && driving && !fly.on && !(typeof SPM !== 'undefined' && SPM.on) ? 'flex' : 'none'; }, 400);
+window.addEventListener('keydown', function(e){ if(chatOpen || typingInBox(e) || !(flying && driving)) return; if(e.code === 'BracketLeft'){ vlimStep(-1); e.preventDefault(); } else if(e.code === 'BracketRight'){ vlimStep(1); e.preventDefault(); } });
 
 /* ---------- 🛡 BLACK-SCREEN GUARD: before every frame, anything that would draw a black world (NaN sun / sky / fog / lights / camera)
    is repaired on the spot; a frame that throws is retried; and a self-check at start-up proves the core globals are intact. ---------- */
