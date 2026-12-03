@@ -20572,7 +20572,7 @@ GACT.spda = function(v){ var ok = (v|0) === SPD.q.ans; SPD.cool = Date.now() + (
   showCard('<h3>🏎</h3><div class="gc-big ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ ' + L2('LEVEL UP! ', 'NIVEAU SUPÉRIEUR ! ') + '×' + spdMul() : '✗ ' + esc(SPD.q.opts[SPD.q.ans])) + '</div><div class="gc-row">' + gBtn('close', null, 'OK', 'go') + '</div>'); };
 (function(){ var G = BAR_GROUPS.filter(function(g){ return g.id === 'snd'; })[0]; if(!G || !G.d) return; var x = document.createElement('button'); x.className = 'bar-btn'; x.innerHTML = '<span>🏎</span><span class="dl">' + esc(L2('Vehicle speed (French question)', 'Vitesse des véhicules (question)')) + '</span>'; x.addEventListener('click', function(){ closeDrops(); GACT.spd(); }); G.d.insertBefore(x, G.d.firstChild); })();
 /* ---------- 🔄 FORCED UPDATES: every open game checks for a newer version every minute and reloads itself (after saving) ---------- */
-var BUILD_ID = '1795792180';
+var BUILD_ID = '1795792190';
 (function(){ var busy = false; function check(){ if(busy || document.hidden) return; busy = true; fetch(location.href.split('#')[0], {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ busy = false; var m = /var BUILD_ID = '([^']+)'/.exec(t || ''); if(m && m[1] !== BUILD_ID && m[1] !== '__' + 'BUILD__') upd(); }).catch(function(){ busy = false; }); }
   function creating(){ try { return !!editing || builder.on || decor.on || blk.on; } catch(e){ return false; } }
   function upd(){ if(upd.on) return;
@@ -23454,6 +23454,12 @@ var VLB = (function(){ var d = document.createElement('div'); d.style.cssText = 
 function vlimPaint(){ VLB.innerHTML = '<button data-vl="-1" style="font:800 16px Arial;width:30px;height:30px;border-radius:8px;border:2px solid #23243a;background:#fff;cursor:pointer">−</button><span style="min-width:120px;text-align:center">🚦 ' + L2('Max ', 'Max ') + (VLIM.v ? VLIM.v + ' km/h' : '∞') + '</span><button data-vl="1" style="font:800 16px Arial;width:30px;height:30px;border-radius:8px;border:2px solid #23243a;background:#fff;cursor:pointer">+</button>'; }
 vlimPaint(); setInterval(function(){ VLB.style.display = flying && driving && !fly.on && !(typeof SPM !== 'undefined' && SPM.on) ? 'flex' : 'none'; }, 400);
 window.addEventListener('keydown', function(e){ if(chatOpen || typingInBox(e) || !(flying && driving)) return; if(e.code === 'BracketLeft'){ vlimStep(-1); e.preventDefault(); } else if(e.code === 'BracketRight'){ vlimStep(1); e.preventDefault(); } });
+
+/* ---------- 🚏 POLES HAVE NO HITBOXES: lamp posts, sign posts, bollards and other thin poles never stop a car or a walker ---------- */
+function isPoleCollider(c){ return c && c.r <= 0.4 && Math.hypot(c.bx - c.ax, c.bz - c.az) < 0.01; }
+for(var _pk = segColliders.length - 1; _pk >= 0; _pk--) if(isPoleCollider(segColliders[_pk])) segColliders.splice(_pk, 1);
+var _pushSegPoles = pushSegCollider; pushSegCollider = function(ax, az, bx, bz, r){ if(r <= 0.4 && Math.hypot(bx - ax, bz - az) < 0.01) return; return _pushSegPoles.apply(this, arguments); };
+(function(){ var seen = new Set(); Object.keys(solidGrid).forEach(function(k){ var L = solidGrid[k]; for(var i=L.length - 1;i>=0;i--){ var b = L[i]; if(b.x1 - b.x0 <= 0.5 && b.z1 - b.z0 <= 0.5){ L.splice(i, 1); } } }); })();
 
 /* ---------- 🛡 BLACK-SCREEN GUARD: before every frame, anything that would draw a black world (NaN sun / sky / fog / lights / camera)
    is repaired on the spot; a frame that throws is retried; and a self-check at start-up proves the core globals are intact. ---------- */
