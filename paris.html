@@ -20565,7 +20565,7 @@ GACT.spda = function(v){ var ok = (v|0) === SPD.q.ans; SPD.cool = Date.now() + (
   showCard('<h3>🏎</h3><div class="gc-big ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ ' + L2('LEVEL UP! ', 'NIVEAU SUPÉRIEUR ! ') + '×' + spdMul() : '✗ ' + esc(SPD.q.opts[SPD.q.ans])) + '</div><div class="gc-row">' + gBtn('close', null, 'OK', 'go') + '</div>'); };
 (function(){ var G = BAR_GROUPS.filter(function(g){ return g.id === 'snd'; })[0]; if(!G || !G.d) return; var x = document.createElement('button'); x.className = 'bar-btn'; x.innerHTML = '<span>🏎</span><span class="dl">' + esc(L2('Vehicle speed (French question)', 'Vitesse des véhicules (question)')) + '</span>'; x.addEventListener('click', function(){ closeDrops(); GACT.spd(); }); G.d.insertBefore(x, G.d.firstChild); })();
 /* ---------- 🔄 FORCED UPDATES: every open game checks for a newer version every minute and reloads itself (after saving) ---------- */
-var BUILD_ID = '1795792140';
+var BUILD_ID = '1795792150';
 (function(){ var busy = false; function check(){ if(busy || document.hidden) return; busy = true; fetch(location.href.split('#')[0], {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ busy = false; var m = /var BUILD_ID = '([^']+)'/.exec(t || ''); if(m && m[1] !== BUILD_ID && m[1] !== '__' + 'BUILD__') upd(); }).catch(function(){ busy = false; }); }
   function creating(){ try { return !!editing || builder.on || decor.on || blk.on; } catch(e){ return false; } }
   function upd(){ if(upd.on) return;
@@ -23330,9 +23330,6 @@ var _jaillistCJ = GACT.jaillist; GACT.jaillist = function(){ var r = _jaillistCJ
 /* ---------- 🚗 2. FRIENDLY CARPOOL WORDS ---------- */
 setInterval(function(){ var b = POOL && POOL.btn; if(!b || b.style.display === 'none') return; var tx = b.textContent; if(/^🚪 (Get out of |Descendre de la voiture de )/.test(tx)){ var nm = tx.replace(/^🚪 (Get out of |Descendre de la voiture de )/, ''); var want = '🚪 ' + L2('Leave ' + nm + '\'s car - thanks for the ride!', 'Descendre - merci ' + nm + ' pour le trajet !'); if(tx !== want) b.textContent = want; } }, 300);
 /* ---------- 🕊 3. NO EXPLOSIONS, NO DEATHS: a crash is just a crash (a bump, a dust puff, the car stops) ---------- */
-STR.en.howDare = 'WATCH OUT FOR MIKA!'; STR.fr.howDare = 'ATTENTION À MIKA !'; STR.en.sentence = 'Slow down, please! 🐶'; STR.fr.sentence = 'Ralentis, s\'il te plaît ! 🐶';
-STR.en.executed = 'CRASH! The car stopped.'; STR.fr.executed = 'ACCIDENT ! La voiture s\'arrête.';
-STR.en.engineBlown = 'ENGINE STALLED!'; STR.fr.engineBlown = 'LE MOTEUR A CALÉ !'; STR.en.closeCall = 'CAREFUL! The engine almost stalled - wrong gear!'; STR.fr.closeCall = 'ATTENTION ! Le moteur a failli caler - mauvaise vitesse !';
 function crashPuff(x, y, z, k){ k = Math.min(1.5, k || 1); var g = new THREE.Group(); g.position.set(x, Math.max(0.2, y - 0.4), z); root.add(g); var parts = [];
   for(var i=0;i<10;i++){ var m = new THREE.Mesh(BLAST_GEO.ball, new THREE.MeshBasicMaterial({color:0xcfc6b8, transparent:true, opacity:0.55, depthWrite:false})); var a = i/10*Math.PI*2; m.position.set(Math.cos(a)*0.6, 0.2, Math.sin(a)*0.6); m.scale.setScalar(0.35*k); g.add(m); parts.push({m:m, vx:Math.cos(a)*2.2*k, vz:Math.sin(a)*2.2*k}); }
   var t0 = performance.now(); (function anim(){ var t = (performance.now() - t0)/1000; parts.forEach(function(p){ p.m.position.x += p.vx*0.016; p.m.position.z += p.vz*0.016; p.m.position.y += 0.01; p.m.scale.setScalar((0.35 + t*0.9)*k); p.m.material.opacity = Math.max(0, 0.55*(1 - t/1.1)); }); if(t < 1.1) requestAnimationFrame(anim); else { root.remove(g); parts.forEach(function(p){ p.m.material.dispose(); }); } })();
@@ -23341,13 +23338,9 @@ function sparkleBurst(x, y, z){ var n = 60, geo = new THREE.BufferGeometry(), po
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); var pts = new THREE.Points(geo, new THREE.PointsMaterial({size:0.4, vertexColors:true, transparent:true})); root.add(pts); var t0 = performance.now();
   (function anim(){ var t = (performance.now() - t0)/1000, a = geo.attributes.position; for(var i=0;i<n;i++){ a.setXYZ(i, x + vel[i][0]*t, y + vel[i][1]*t - 4*t*t, z + vel[i][2]*t); } a.needsUpdate = true; pts.material.opacity = Math.max(0, 1 - t/1.6); if(t < 1.6) requestAnimationFrame(anim); else { root.remove(pts); geo.dispose(); } })();
   try { playNotes([[84, 0.08], [91, 0.15]], 'triangle', 0.05, 200); } catch(e){} }
-explode = function(x, y, z, k){ if(y > 8) sparkleBurst(x, y, z); else crashPuff(x, y, z, k); };
-boomSound = function(){};
-executeCar = function(){ try { if(fly.on){ var gy = surfaceAt(carPos.x, carPos.z, 0); landFlight(true); carPos.y = gy; setFlames(car, 0, 0); updateThrustSound(0); } } catch(e){} crashPuff(carPos.x, carPos.y + 0.6, carPos.z, 1); showChauffard(t('executed'), '', false); screenShake = SHAKE_TIME; driveSpeed = 0; wreck.on = false; };
 startHeaven = function(){ pet.state = 'walk'; try { pet.sprite.visible = true; } catch(e){} setTimeout(function(){ try { addChatLine('Mika', pickR(Math.random, ['I am perfectly fine, thank you. Do slow down!', 'Ouf ! Je vais bien. Roule doucement !', 'Not a scratch on me. Careful next time!']), 'orange', false, null); } catch(e){} }, 400); };
 /* Mika only hops away a little now (no flying into the sky) */
 var _updatePetD2 = typeof updatePet === 'function' ? updatePet : null;
-setInterval(function(){ try { if(pet.state === 'fly' && pet.vel && pet.vel.y > 5){ pet.vel.set(pet.vel.x*0.2, 4, pet.vel.z*0.2); } } catch(e){} wreck.on = false; }, 50);
 /* ---------- 🎥 4. CAR CAMERAS: 6 views while you drive, with a button in the car (or V) ---------- */
 var DCAMS = ['behind', 'far', 'inside', 'hood', 'bird', 'cine'], DCAM_N = {behind:['🎥 Behind', '🎥 Derrière'], far:['🔭 Far behind', '🔭 Loin derrière'], inside:['🧑‍✈️ Driver\'s seat', '🧑‍✈️ Siège du conducteur'], hood:['🚘 Bonnet', '🚘 Capot'], bird:['🦅 Bird\'s-eye', '🦅 Vol d\'oiseau'], cine:['🎬 Cinema', '🎬 Cinéma']};
 toggleCarView = function(){ if(ride.on && DRIVE[ride.kind]){ RIDEVIEW = RIDEVIEW === 'behind' ? 'inside' : RIDEVIEW === 'inside' ? 'bird' : 'behind'; try { localStorage.setItem('paris.rideView', RIDEVIEW); } catch(e){} showToast(L2(VIEW_NAMES[RIDEVIEW][0], VIEW_NAMES[RIDEVIEW][1])); return; }
