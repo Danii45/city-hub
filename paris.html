@@ -800,6 +800,12 @@ var camera = new THREE.PerspectiveCamera(45, wrap.clientWidth/wrap.clientHeight,
 camera.position.set(170, 120, 210);
 /* (no logarithmic depth buffer: it made every pixel expensive. Flat things use polygon offset instead, and the camera's
    near distance is 1 m in the overview and 0.3 m on foot - see the render loop) */
+/* ✨ smoother shapes: round things get more segments (spheres, cylinders, cones, round tree crowns) so they look round, not triangular */
+try { (function(){ var S0 = THREE.SphereGeometry, C0 = THREE.CylinderGeometry, K0 = THREE.ConeGeometry, I0 = THREE.IcosahedronGeometry;
+  THREE.SphereGeometry = class extends S0 { constructor(r, w, h, a, b, c, d){ super(r, Math.max(w || 8, 20), Math.max(h || 6, 14), a, b, c, d); } };
+  THREE.CylinderGeometry = class extends C0 { constructor(rt, rb, h, rs, hs, o, ts, tl){ rs = rs || 8; super(rt, rb, h, rs >= 6 ? Math.max(rs, 20) : rs, hs, o, ts, tl); } };
+  THREE.ConeGeometry = class extends K0 { constructor(r, h, rs, hs, o, ts, tl){ rs = rs || 8; super(r, h, rs >= 6 ? Math.max(rs, 20) : rs, hs, o, ts, tl); } };
+  THREE.IcosahedronGeometry = class extends I0 { constructor(r, d){ super(r, Math.max(d || 0, 2)); } }; })(); } catch(e){}
 var renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setSize(wrap.clientWidth, wrap.clientHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -5085,7 +5091,7 @@ function setGear(n){
   if(n < manual.lastGear && over > 1.12){
     var chance = Math.min(0.85, 0.1 + (over - 1.12)*1.2);
     manual.lastGear = n;
-    if(Math.random() < chance){ blowEngine(); return; }
+    /* no more blown engines: the engine just holds you back */
     showToast(t('closeCall'));
     return;
   }
@@ -14815,7 +14821,8 @@ var CONVOS = {
     ['Wow ! Profite bien de ton séjour !', 'Wow! Enjoy your stay!', [['Merci, bonne journée !', 1]]]]}
 };
 var NPCS = [];
-function freeAt(x, z){ if(!hitSolid(x, z, 0.6, 0.3, 1.6) && !boundsContact(x, z, 0.8)) return [x, z]; for(var r=2; r<=14; r+=2) for(var a=0; a<8; a++){ var xx = x + Math.cos(a*Math.PI/4)*r, zz = z + Math.sin(a*Math.PI/4)*r; if(!hitSolid(xx, zz, 0.6, 0.3, 1.6) && !boundsContact(xx, zz, 0.8)) return [xx, zz]; } return [x, z]; }
+function onStreetLane(x, z){ try { for(var i=0;i<STREETS.length;i++){ var t = STREETS[i]; if(t.v ? (Math.abs(x - t.at) < ROAD_HALF + 1.2 && z >= t.a - 2 && z <= t.b + 2) : (Math.abs(z - t.at) < ROAD_HALF + 1.2 && x >= t.a - 2 && x <= t.b + 2)) return true; } } catch(e){} return false; }
+function freeAt(x, z){ if(!hitSolid(x, z, 0.6, 0.3, 1.6) && !boundsContact(x, z, 0.8) && !onStreetLane(x, z)) return [x, z]; for(var r=2; r<=20; r+=2) for(var a=0; a<8; a++){ var xx = x + Math.cos(a*Math.PI/4)*r, zz = z + Math.sin(a*Math.PI/4)*r; if(!hitSolid(xx, zz, 0.6, 0.3, 1.6) && !boundsContact(xx, zz, 0.8) && !onStreetLane(xx, zz)) return [xx, zz]; } return [x, z]; }
 var NPC_BUBBLE = null;
 function addNPC(nm, conv, x, z, look){
   var p = freeAt(x, z); x = p[0]; z = p[1];
@@ -20565,7 +20572,7 @@ GACT.spda = function(v){ var ok = (v|0) === SPD.q.ans; SPD.cool = Date.now() + (
   showCard('<h3>🏎</h3><div class="gc-big ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ ' + L2('LEVEL UP! ', 'NIVEAU SUPÉRIEUR ! ') + '×' + spdMul() : '✗ ' + esc(SPD.q.opts[SPD.q.ans])) + '</div><div class="gc-row">' + gBtn('close', null, 'OK', 'go') + '</div>'); };
 (function(){ var G = BAR_GROUPS.filter(function(g){ return g.id === 'snd'; })[0]; if(!G || !G.d) return; var x = document.createElement('button'); x.className = 'bar-btn'; x.innerHTML = '<span>🏎</span><span class="dl">' + esc(L2('Vehicle speed (French question)', 'Vitesse des véhicules (question)')) + '</span>'; x.addEventListener('click', function(){ closeDrops(); GACT.spd(); }); G.d.insertBefore(x, G.d.firstChild); })();
 /* ---------- 🔄 FORCED UPDATES: every open game checks for a newer version every minute and reloads itself (after saving) ---------- */
-var BUILD_ID = '1795792160';
+var BUILD_ID = '1795792170';
 (function(){ var busy = false; function check(){ if(busy || document.hidden) return; busy = true; fetch(location.href.split('#')[0], {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ busy = false; var m = /var BUILD_ID = '([^']+)'/.exec(t || ''); if(m && m[1] !== BUILD_ID && m[1] !== '__' + 'BUILD__') upd(); }).catch(function(){ busy = false; }); }
   function creating(){ try { return !!editing || builder.on || decor.on || blk.on; } catch(e){ return false; } }
   function upd(){ if(upd.on) return;
@@ -23423,6 +23430,18 @@ try { (function(){ var c = document.createElement('canvas'); c.width = 256; c.he
 /* gentle colour grading on every graphics level */
 var _gfxApplyLook = gfxApply; gfxApply = function(){ _gfxApplyLook.apply(this, arguments); try { var f = renderer.domElement.style.filter || ''; if(!/saturate/.test(f)) renderer.domElement.style.filter = 'saturate(1.1) contrast(1.05)'; } catch(e){} };
 try { gfxApply(); } catch(e){}
+
+/* ---------- 🛣 CLEAR STREETS: anything standing in a driving lane (stalls, lamps, benches, NPCs that stand still) is moved onto the
+   pavement; only moving traffic and people crossing stay. ---------- */
+STR.en.closeCall = 'Too fast for that gear - the engine slows you down!'; STR.fr.closeCall = 'Trop vite pour cette vitesse - le moteur te ralentit !';
+(function(){ var cand = [];
+  function laneOff(x, z){ for(var i=0;i<STREETS.length;i++){ var t = STREETS[i]; if(t.v && Math.abs(x - t.at) < ROAD_HALF - 0.2 && z >= t.a && z <= t.b) return {ax:'x', at:t.at, off:x - t.at}; if(!t.v && Math.abs(z - t.at) < ROAD_HALF - 0.2 && x >= t.a && x <= t.b) return {ax:'z', at:t.at, off:z - t.at}; } return null; }
+  setTimeout(function(){ try { var B = new THREE.Box3(); root.children.forEach(function(o){ if(!o.visible || o === (typeof car !== 'undefined' && car && car.group)) return; B.setFromObject(o); if(B.isEmpty()) return; var w = B.max.x - B.min.x, d = B.max.z - B.min.z; if(w > 6 || d > 6 || B.max.y < 0.25 || B.min.y > 2.5) return; var cx = (B.min.x + B.max.x)/2, cz = (B.min.z + B.max.z)/2, L = laneOff(cx, cz); if(L) cand.push({o:o, x:o.position.x, z:o.position.z, L:L, h:Math.max(w, d)/2}); }); } catch(e){} }, 5000);
+  setTimeout(function(){ var moved = 0; cand.forEach(function(c){ var o = c.o; if(Math.abs(o.position.x - c.x) > 0.01 || Math.abs(o.position.z - c.z) > 0.01) return; if(o.parent !== root) return; var sgn = c.L.off >= 0 ? 1 : -1, want = c.L.at + sgn*(ROAD_HALF + 1.3 + c.h), dlt = want - (c.L.at + c.L.off); if(c.L.ax === 'x') o.position.x += dlt; else o.position.z += dlt; o.updateMatrixWorld(true); moved++; }); STREETCLR = moved; }, 8000); })();
+var STREETCLR = 0;
+/* ---------- 🎥 3RD PERSON in every car: the camera follows behind your car (default), V cycles all the views ---------- */
+DCAM_N.behind = ['🎥 3rd person', '🎥 3e personne']; DCAM_N.far = ['🔭 3rd person (far)', '🔭 3e personne (loin)'];
+try { if(localStorage.getItem('paris.carView3') !== '1'){ localStorage.setItem('paris.carView3', '1'); localStorage.setItem('paris.carView', 'behind'); carView = 'behind'; } else if(localStorage.getItem('paris.carView') !== 'inside') carView = 'behind'; } catch(e){}
 
 /* ---------- 🛡 BLACK-SCREEN GUARD: before every frame, anything that would draw a black world (NaN sun / sky / fog / lights / camera)
    is repaired on the spot; a frame that throws is retried; and a self-check at start-up proves the core globals are intact. ---------- */
