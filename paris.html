@@ -8104,7 +8104,7 @@ function updateRemotes(dt){
     a.tag.visible = true;
     a.tag.position.set(a.pos.x, a.pos.y + (a.wrecking ? a.wy : 0) + (want === 'walker' ? 2.7 : 3.0), a.pos.z);
     if(want === 'walker') remoteColliders.push({x:a.pos.x, z:a.pos.z, r:0.4, y0:a.pos.y, y1:a.pos.y + 1.9});
-    else remoteColliders.push({x:a.pos.x, z:a.pos.z, r:CAR_SPECS[want].radius, y0:a.pos.y + 0.2, y1:a.pos.y + 1.6});
+    /* other players' cars have no hitbox either */
   });
 }
 function attachRoom(room){
@@ -20572,7 +20572,7 @@ GACT.spda = function(v){ var ok = (v|0) === SPD.q.ans; SPD.cool = Date.now() + (
   showCard('<h3>🏎</h3><div class="gc-big ' + (ok ? 'good' : 'bad') + '">' + (ok ? '✓ ' + L2('LEVEL UP! ', 'NIVEAU SUPÉRIEUR ! ') + '×' + spdMul() : '✗ ' + esc(SPD.q.opts[SPD.q.ans])) + '</div><div class="gc-row">' + gBtn('close', null, 'OK', 'go') + '</div>'); };
 (function(){ var G = BAR_GROUPS.filter(function(g){ return g.id === 'snd'; })[0]; if(!G || !G.d) return; var x = document.createElement('button'); x.className = 'bar-btn'; x.innerHTML = '<span>🏎</span><span class="dl">' + esc(L2('Vehicle speed (French question)', 'Vitesse des véhicules (question)')) + '</span>'; x.addEventListener('click', function(){ closeDrops(); GACT.spd(); }); G.d.insertBefore(x, G.d.firstChild); })();
 /* ---------- 🔄 FORCED UPDATES: every open game checks for a newer version every minute and reloads itself (after saving) ---------- */
-var BUILD_ID = '1795792210';
+var BUILD_ID = '1795792220';
 (function(){ var busy = false; function check(){ if(busy || document.hidden) return; busy = true; fetch(location.href.split('#')[0], {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){ busy = false; var m = /var BUILD_ID = '([^']+)'/.exec(t || ''); if(m && m[1] !== BUILD_ID && m[1] !== '__' + 'BUILD__') upd(); }).catch(function(){ busy = false; }); }
   function creating(){ try { return !!editing || builder.on || decor.on || blk.on; } catch(e){ return false; } }
   function upd(){ if(upd.on) return;
@@ -21167,7 +21167,8 @@ function tcarsTick(dt){ var ph = tlPhase(), cp = camera.position, me = flying ? 
     var px = along ? s.at + c.lane : c.u, pz = along ? c.u : s.at + c.lane; if(me){ var dx = me.x - px, dz = me.z - pz, fwd = along ? dz*c.dir : dx*c.dir, side = along ? Math.abs(dx - 0) : Math.abs(dz); if(fwd > 0 && fwd < 10 && Math.abs(along ? me.x - px : me.z - pz) < 2.2) want = Math.min(want, Math.max(0, (fwd - 4)*2)); }
     c.v += (want - c.v)*Math.min(1, dt*2.5); c.u += c.v*c.dir*dt; if(c.u > s.b) c.u = s.a; if(c.u < s.a) c.u = s.b;
     var x = along ? s.at + c.lane : c.u, z = along ? c.u : s.at + c.lane; c.g.position.set(x, 0, z); c.g.rotation.y = along ? (c.dir > 0 ? Math.PI : 0) : (c.dir > 0 ? -Math.PI/2 : Math.PI/2); });
-  if(flying && driving) TCARS.forEach(function(c){ var dx = carPos.x - c.g.position.x, dz = carPos.z - c.g.position.z, d = Math.hypot(dx, dz); if(d < 2.8 && d > 0.01){ carPos.x += dx/d*(2.8 - d); carPos.z += dz/d*(2.8 - d); if(Math.abs(driveSpeed) > 6){ showToast('💥 ' + L2('You hit a car!', 'Tu as heurté une voiture !')); if(typeof runStrike === 'function') runStrike('thing'); } driveSpeed *= -0.3; } }); }
+  /* street cars have no hitbox (owner's request): you drive right through them */
+  if(false) TCARS.forEach(function(c){ var dx = carPos.x - c.g.position.x, dz = carPos.z - c.g.position.z, d = Math.hypot(dx, dz); if(d < 2.8 && d > 0.01){ carPos.x += dx/d*(2.8 - d); carPos.z += dz/d*(2.8 - d); if(Math.abs(driveSpeed) > 6){ showToast('💥 ' + L2('You hit a car!', 'Tu as heurté une voiture !')); if(typeof runStrike === 'function') runStrike('thing'); } driveSpeed *= -0.3; } }); }
 /* ---------- 🔓 FREED MEANS FREED: when Madame frees a student, a "free" note (paris/mod/jfree/<uid>) cancels every jail
    record that existed at that moment, wherever it was stored, and the student's game lets them out on the spot. ---------- */
 var JF = {all:{}, seen:0, on:false};
